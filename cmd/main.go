@@ -170,11 +170,6 @@ func main() {
 		},
 	})
 
-	err = gate.StartServer(cfg.ListenAddr)
-	if err != nil {
-		log.Fatal().Err(err).Msg("failed to start adnl gateway in server mode")
-	}
-
 	_, dhtPk, err := ed25519.GenerateKey(nil)
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to generate dht client private key")
@@ -243,6 +238,12 @@ func main() {
 	startWalletStartupScanFlow(cfg, *ConfigPath, lsCfg, svc, w.WalletAddress())
 
 	server.NewServer(dhtClient, gate, cfg.ADNLKey, cfg.ProviderKey, svc, log.Logger.With().Str("source", "server").Logger())
+
+	// after NewServer: it sets the connection handler, a peer accepted before that never gets RLDP
+	err = gate.StartServer(cfg.ListenAddr)
+	if err != nil {
+		log.Fatal().Err(err).Msg("failed to start adnl gateway in server mode")
+	}
 
 	log.Info().Str("build", GitCommit).Hex("provider_key", cfg.ProviderKey.Public().(ed25519.PublicKey)).Msg("service started")
 
